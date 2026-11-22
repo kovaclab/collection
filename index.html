@@ -258,6 +258,14 @@ mark{background:#ffe27a;color:inherit;border-radius:3px;padding:0 1px}
 .lcard.lc-cc{background:#1b80b3}.lcard.lc-kv{background:#7b3fa0}.lcard.lc-pr{background:#d2691e}
 body[data-app=kv]{--pri:#7b3fa0;--pri-d:#5e2c80}body[data-app=pr]{--pri:#d2691e;--pri-d:#a8500f}
 .sharepill{display:inline-block;border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid transparent;white-space:nowrap}.sharepill.ok{background:#e6f6ec;color:#1f6b3f;border-color:#9bd0b0}.sharepill.warn{background:#fdf3dd;color:#8a5a0b;border-color:#e6c77f}.sharepill.bad{background:#fdeaea;color:#a02323;border-color:#e6a5a5}.sharepill.busy{background:#e8f1f8;color:#1b5e86;border-color:#a9c9df}
+
+.readme{max-width:900px;margin:0 auto}.rm-hero{text-align:center;padding:22px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:18px}
+.rm-sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 22px 10px;margin-bottom:14px}.rm-sec h3{margin:14px 0 6px}.rm-sec p,.rm-sec li{line-height:1.55}
+.rm-credit{text-align:center;color:var(--mute);margin:22px 0 6px;font-size:14px}.lhelp{justify-content:center;margin-top:26px;flex-wrap:wrap}
+.banner.demo{background:#efe7fb;border-color:#b9a3e3;color:#2d1f4a;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#tour{position:fixed;inset:0;z-index:9000;pointer-events:none}.tour-spot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,25,35,.5);outline:3px solid #f3c93e;transition:all .25s}
+.tour-card{position:fixed;pointer-events:auto;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 12px 34px rgba(0,0,0,.3);transition:top .25s,left .25s}.tour-card h4{margin:2px 0 6px;font-size:17px}.tour-card p{margin:0 0 12px;line-height:1.5;font-size:14.5px}.tour-n{font-size:12px;color:var(--mute);font-weight:600}
+a.btn{text-decoration:none}
 </style>
 </head>
 <body>
@@ -2699,6 +2707,7 @@ function parsePos(s) {
 }
 
 /* ---------- state ---------- */
+const DEMO = /[?&]demo=1(&|$)/.test(location.search);
 const S = { records: [], meta: null, log: [], seed: null, storageOK: true, byBox: new Map(), byBase: new Map(), byId: new Map() };
 const DEFAULT_META = () => ({
   freezerName: 'Kovac Lab −80 °C freezer', backupName: 'Backup freezer, Room 417',
@@ -2894,7 +2903,8 @@ function ensureStdFields() {
 }
 async function boot() {
   S.seed = JSON.parse($('#seed').textContent);
-  try { await DB.open(); } catch (e) { S.storageOK = false; }
+  if (DEMO) { S.seed = demoSeed(); S.storageOK = false; } // demo: sample data only, nothing is read or saved
+  else try { await DB.open(); } catch (e) { S.storageOK = false; }
   let recs = null, meta = null, log = null;
   if (S.storageOK) {
     try {
@@ -3937,7 +3947,7 @@ function downloadImportTemplate() {
 /* =====================================================================
    Log, fields, export & settings, router, event wiring, start-up
    ===================================================================== */
-const NAV = [['landing', 'Start'], ['tank', 'Freezer'], ['search', 'Search and spreadsheet'], ['add', 'Add isolates'], ['log', 'Log'], ['fields', 'Fields'], ['import', 'Import Excel'], ['labels', 'Labels & scan'], ['planner', 'Experiment Planner'], ['bcdash', 'The Cereus Files'], ['stats', 'Statistics'], ['primers', 'Primers (shelf 4)'], ['manuscript', 'Read manuscript'], ['export', 'Export & settings']];
+const NAV = [['landing', 'Start'], ['readme', 'How to use'], ['tank', 'Freezer'], ['search', 'Search and spreadsheet'], ['add', 'Add isolates'], ['log', 'Log'], ['fields', 'Fields'], ['import', 'Import Excel'], ['labels', 'Labels & scan'], ['planner', 'Experiment Planner'], ['bcdash', 'The Cereus Files'], ['stats', 'Statistics'], ['primers', 'Primers (shelf 4)'], ['manuscript', 'Read manuscript'], ['export', 'Export & settings']];
 const UI = { view: 'tank' };
 
 /* ---------- log ---------- */
@@ -4061,6 +4071,7 @@ function renderShell() {
 }
 function renderBanner() {
   const b = $('#banner'); if (!b) return;
+  if (DEMO) { b.innerHTML = `<div class="banner demo"><b>Demo mode:</b> made-up sample data. Nothing you do here is saved. <button class="btn sm pri" data-act="tourstart">Start the guided tour</button> <button class="btn sm" data-act="exitdemo">Exit demo</button></div>`; return; }
   b.innerHTML = S.storageOK ? '' : `<div class="banner"><b>Heads up:</b> this browser is not allowing the app to save data (private window or blocked storage). You can still use it, but export a backup before closing the page.</div>`;
 }
 function go(view, o = {}) {
@@ -4070,6 +4081,7 @@ function go(view, o = {}) {
   document.body.dataset.app = view === 'bcdash' ? 'kv' : view === 'primers' ? 'pr' : 'cc';
   window.scrollTo(0, 0);
   if (view === 'landing') renderLanding();
+  else if (view === 'readme') renderReadme();
   else if (view === 'tank') renderTank(o);
   else if (view === 'search') { if (o.q !== undefined) Q.q = o.q; if (o.filter) { Q.f = { species: '', from: '', by: '', cap: '', stock: '', seq: '', placed: '', box: '', ...o.filter }; } Q.page = 0; renderSearch(); }
   else if (view === 'add') renderAdd(o);
@@ -4207,6 +4219,7 @@ function askName() {
 window.addEventListener('DOMContentLoaded', async () => {
   try { await boot(); } catch (e) { $('#app').innerHTML = '<pre style="padding:20px">Could not start: ' + esc(e.stack || e) + '</pre>'; throw e; }
   renderShell(); go('landing');
+  if (DEMO) { setTimeout(() => tourStart(0), 600); return; }
   if (!S.meta.user) askName();
   shareInit();
 });
@@ -4900,7 +4913,7 @@ const LAND = [
 function renderLanding() {
   const recs = S.records, iso = new Set(recs.map(r => r._base)).size;
   const stat = { 'lc-cc': `${fmtN(iso)} isolates · ${fmtN(recs.length)} vials`, 'lc-kv': 'B. cereus group', 'lc-pr': `${fmtN(primers().length)} primers` };
-  $('#main').innerHTML = `<div class="landing">${shareCloud() && !SH.on ? `<div class="card" style="max-width:640px;margin:0 auto 22px;text-align:left"><h3 style="margin-top:0">Connect to the lab data</h3><p class="muted">This page is the app only. Connect once on this computer to load the lab's shared data and save your changes for everyone.</p><button class="btn pri" data-act="shareclick">Connect to the lab data</button></div>` : ''}<h1>Kovac Lab</h1><p class="muted">Choose an app</p><div class="lcards">${LAND.map(([v, c, svg, t, d]) => `<button class="lcard ${c}" data-nav="${v}">${svg}<h2>${t}</h2><p>${d}</p><span class="lstat">${stat[c]}</span></button>`).join('')}</div></div>`;
+  $('#main').innerHTML = `<div class="landing">${shareCloud() && !SH.on ? `<div class="card" style="max-width:640px;margin:0 auto 22px;text-align:left"><h3 style="margin-top:0">Connect to the lab data</h3><p class="muted">This page is the app only. Connect once on this computer to load the lab's shared data and save your changes for everyone.</p><button class="btn pri" data-act="shareclick">Connect to the lab data</button></div>` : ''}<h1>Kovac Lab</h1><p class="muted">Choose an app</p><div class="lcards">${LAND.map(([v, c, svg, t, d]) => `<button class="lcard ${c}" data-nav="${v}">${svg}<h2>${t}</h2><p>${d}</p><span class="lstat">${stat[c]}</span></button>`).join('')}</div><div class="row lhelp"><button class="btn" data-nav="readme">How to use this site</button><a class="btn" href="${esc(demoURL())}" ${DEMO ? '' : 'target="_blank" rel="noopener"'}>Try the interactive demo</a></div><p class="rm-credit">Created by ${AUTHOR}</p></div>`;
 }
 
 /* ---------- Shared file: the app saves into its own .html file (e.g. in a synced Teams / OneDrive folder) ----------
@@ -5017,9 +5030,10 @@ const GitStore = {
   }
 };
 let STO = FileStore;
-const shareCloud = () => !!(S.seed && S.seed.cloud);
+const shareCloud = () => !DEMO && !!(S.seed && S.seed.cloud);
 function shareSet(state, msg) { SH.state = state; SH.msg = msg || ''; shareUI(); }
 function sharePill() {
+  if (DEMO) return '<span class="sharepill busy" data-act="exitdemo" title="Leave the demo and go back to the real site">Demo mode · Exit demo</span>';
   const t = SH.savedAt ? SH.savedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   const cl = shareCloud();
   const m = { off: ['warn', cl ? 'Not connected to the lab data · Connect' : shareSupported() ? 'Not saving to the shared file · Turn on' : 'Changes are saved in this browser only'], ask: ['warn', 'Click to allow saving to the shared file'], saving: ['busy', 'Saving…'], ok: ['ok', (cl ? 'Saved to GitHub' : 'Saved to the shared file') + (t ? ' · ' + t : '')], error: ['bad', (cl ? 'Problem with the lab data on GitHub' : 'Could not save to the shared file') + ' · click for details'] }[SH.state] || ['warn', ''];
@@ -5037,6 +5051,7 @@ function shareCardHTML() {
     <div class="row"><button class="btn pri" data-act="shareclick" ${shareSupported() ? '' : 'disabled'}>${SH.on ? 'Save now' : SH.handle ? 'Allow saving' : 'Turn on saving to the shared file'}</button>${SH.handle ? '<button class="btn" data-act="shareoff">Turn off on this computer</button>' : ''}</div>`;
 }
 function shareQueue() { // called after every local save
+  if (DEMO) return;
   if (SH.handle || SH.git || (S.seed && (S.seed.shared || S.seed.cloud))) { try { DB.set('sharepending', true); } catch (e) { } }
   if (!SH.on) return; clearTimeout(SH.qt); SH.qt = setTimeout(sharePush, 1200);
 }
@@ -5133,6 +5148,7 @@ async function shareConnect() {
   else await go2();
 }
 async function shareInit() { // on start: reconnect to the file this computer used before
+  if (DEMO) return;
   window.addEventListener('focus', () => { if (SH.on) sharePoll(); });
   if (shareCloud()) {
     let g = null; try { g = await DB.get('gitcfg'); } catch (e) { }
@@ -5158,6 +5174,104 @@ Object.assign(ACTIONS, {
   },
   async shareoff() { clearInterval(SH.timer); SH.on = false; SH.handle = null; SH.git = null; try { await DB.del('sharehandle'); await DB.del('gitcfg'); await DB.set('sharepending', false); } catch (e) { } shareSet('off'); toast('This computer is no longer connected to the shared data'); }
 });
+
+/* ---------- README page, demo data and the interactive guided tour ---------- */
+const AUTHOR = 'Tyler Chandross-Cohen';
+function demoSeed() { // made-up sample data: nothing here is real lab data
+  const sp = [['Escherichia coli', 'E. coli'], ['Listeria monocytogenes', 'L. mono'], ['Salmonella enterica', 'Salm'], ['Bacillus cereus group species', 'Bc'], ['Staphylococcus aureus', 'Staph'], ['Pseudomonas fluorescens', 'Pseudo']];
+  const caps = ['red', 'blue', 'green', 'yellow', 'white'], who = ['Demo Student', 'Demo Postdoc', 'Demo Technician'], src = ['Food', 'Environment', 'Dairy', 'Produce'];
+  const taxa = [['B. cereus s.s.', 'Group_IV(cereus_sensu_stricto)'], ['B. mosaicus', 'Group_III(mosaicus)'], ['B. toyonensis', 'Group_V(toyonensis)'], ['B. mycoides', 'Group_VI(mycoides)'], ['B. cytotoxicus', 'Group_VII(cytotoxicus)']];
+  const SL = []; for (let r = 1; r <= 10; r++) for (let c = 1; c <= 10; c++) if ((r + c) % 2 === 0) SL.push([r, c]);
+  const recs = [];
+  for (let n = 1; n <= 130; n++) {
+    const s = sp[(n * 7) % sp.length], ps = 'PS' + String(n).padStart(5, '0'), bx = Math.ceil(n / 50), [row, col] = SL[(n - 1) % 50];
+    const base = { alt: `DEMO-${s[1]}-${String(n).padStart(3, '0')}`, species: s[0], date: `2025-${String(1 + n % 12).padStart(2, '0')}-${String(1 + n % 27).padStart(2, '0')}`, by: who[n % 3], from: 'Demo collection (made-up data)', cap: caps[n % 5], iso_source: src[n % 4] };
+    if (s[1] === 'Bc') {
+      const t = taxa[n % taxa.length], score = ((n * 37) % 100) / 90;
+      Object.assign(base, { bt_taxon: t[0], bt_species: t[0].replace('B. ', '') + '(97.1)', bt_panc: t[1], bt_st: `${100 + n % 9}[ST-${n % 4} complex](7/7)`, bt_cereulide: n % 11 === 0 ? '4/4(cesA;cesB;cesC;cesD)' : '0/4()', bt_hbl: n % 3 ? '4/4(hblA;hblB;hblC;hblD)' : '0/4()', bt_nhe: '3/3(nheA;nheB;nheC)', bt_cytk: n % 2 ? '1/1(cytK-2)' : '0/1()', bt_sph: '1/1(sph)', bt_anthrax: '0/3()', bt_bt: n % 5 ? '0()' : '1(Cry1Aa-like)', iso_year: String(2015 + n % 9), x_cytotoxicity_cytotoxicity_0_7_is_cytotoxic: score.toFixed(3) });
+      if (n % 4) base.sra = 'SRR-DEMO-' + String(n).padStart(4, '0');
+    }
+    if (n % 13 === 0) base.notes = 'Example note: re-streaked to check purity.';
+    recs.push({ ...base, isolate: ps + 'A', box: bx + 'A', row, col }, { ...base, isolate: ps + 'B', box: bx + 'B', row, col });
+  }
+  const pg = [['16S rRNA', 'Bacteria (universal)', 'AGAGTTTGATCMTGGCTCAG', 'GGTTACCTTGTTACGACTT'], ['hlyA', 'L. monocytogenes', 'GCAGTTGCAAGCGCTTGGAGTGAA', 'GCAACGTATCCTCCAGAGTGATCG'], ['invA', 'Salmonella', 'GTGAAATTATCGCCACGTTCGGGCAA', 'TCATCGCACCGTCAAAGGAACC'], ['panC', 'B. cereus group', 'GGBAARGTDGTTCARCAYG', 'ACATTACCTTCGCTTTCTTC'], ['uidA', 'E. coli', 'AAAACGGCAAGAAAAAGCAG', 'ACGCGTGGTTACAGTCTTGCG'], ['nuc', 'S. aureus', 'GCGATTGATGGTGATACGGTT', 'AGCCAAGCCTTGACGAACTAAAGC']];
+  const primers = []; let id = 1;
+  pg.forEach(([g, o, f, r]) => { [['F', f], ['R', r]].forEach(([d, sq]) => { primers.push({ id, n: id, name: `${g}-${d} (demo)`, gene: g, org: o, seq: sq, ref: 'Example primer for the demo', by: 'Demo Student', box: 1, notes: '' }); id++; }); });
+  const meta = { user: 'Demo user', fixedLayout: true, boxRange: { '1A': [1, 50], '2A': [51, 100], '3A': [101, 150] }, extraBoxes: ['1A', '2A', '3A'], boxNotes: { '3A': 'Demo box: PS00131 to PS00150 are still empty.' }, primers,
+    custom: [{ key: CYT_SCORE, label: 'Cytotoxicity score (>0.7 is cytotoxic)', type: 'text', group: 'Cytotoxicity' }, { key: CYT_BIN, label: 'Cytotoxic? (1 = yes, 0 = no)', type: 'text', group: 'Cytotoxicity' }, { key: 'iso_source', label: 'Isolation source', type: 'text', group: 'Source' }, { key: 'iso_year', label: 'Isolation year', type: 'text', group: 'Source' }],
+    hiddenCols: ['desig', 'biosample', 'bioproject'], boxDims: {}, boxShelf: {} };
+  return { seedId: 'demo', demo: true, savedAt: 'demo data', meta, records: recs };
+}
+function exitDemo() { tourEnd(); location.href = location.href.replace(/[?&]demo=1/, '').replace(/[?#]$/, ''); }
+function demoURL() { const u = location.href.replace(/#.*$/, ''); return u + (u.includes('?') ? '&' : '?') + 'demo=1'; }
+
+/* ----- README ----- */
+function renderReadme() {
+  const sec = (t, body) => `<section class="rm-sec"><h3>${t}</h3>${body}</section>`;
+  $('#main').innerHTML = `<div class="readme">
+    <div class="rm-hero"><h2 style="margin:0">How to use this site</h2><p class="muted" style="margin:6px 0 14px">The Kovac Lab app for the culture collection freezer, the B. cereus group dashboard and the primer collection.</p>
+      <div class="row" style="justify-content:center;flex-wrap:wrap"><a class="btn pri" href="${esc(demoURL())}" ${DEMO ? '' : 'target="_blank" rel="noopener"'}>Try the interactive demo</a>${DEMO ? '<button class="btn" data-act="tourstart">Restart the guided tour</button>' : ''}<button class="btn" data-nav="landing">Go to the start page</button></div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">The demo opens with made-up sample data and a step-by-step tour. Nothing you do in the demo is saved or changes the lab's data.</p></div>
+    ${sec('Getting started', `<p>Open the site link in any browser. The first time on a computer, click <b>Connect to the lab data</b> (the pill at the top of the page) and enter the private data repository and your GitHub access token. After that the site connects by itself. Type your name when asked: it is saved in the Log with every change you make.</p>
+      <p>The pill at the top shows whether your changes are saved: <span class="sharepill ok">Saved to GitHub</span> means everything is saved for everyone; orange means not connected; red means there is a problem (click it to see why).</p>`)}
+    ${sec('Culture Collection (the freezer)', `<p><b>Freezer.</b> Click the freezer to open the door, pick a shelf, and pick a box. Shelf 3 holds the culture collection: boxes 1A to 71A, each holding 50 isolates in every other place, in PS number order. Click any tube to see everything recorded about that isolate. Empty places show which PS number belongs there.</p>
+      <p><b>Search.</b> Type anything in the search box on the freezer page (an isolate, species, source, SRR number, note…) and every matching vial is listed with its box and place. <b>Search and spreadsheet</b> shows the whole collection as a table you can filter, sort, choose columns for, and download to Excel.</p>
+      <p><b>Two stocks.</b> Every isolate has an <b>A</b> stock in the Kovac Lab −80 °C freezer and a <b>B</b> backup stock in the backup freezer. Both are listed.</p>
+      <p><b>Add isolates</b> adds new vials (the next free PS number and place are suggested). <b>Import Excel</b> adds or updates many isolates from a spreadsheet: choose which column holds the isolate name and how the other columns map to fields. <b>Labels &amp; scan</b> prints tube labels (QR or barcode, BarTender files) and finds a tube by scanning it. <b>Experiment Planner</b> lays isolates out on a plate and makes a freezer pick list. <b>Data check</b> (on the freezer page) lists duplicates, missing tubes and other problems.</p>`)}
+    ${sec('The Cereus Files', `<p>Open it with the <b>The Cereus Files</b> button on the freezer page. It compares every B. cereus group isolate: BTyper3 taxon, panC group, sequence type, toxin genes, isolation source and cytotoxicity. Click any bar to filter (several bars combine), pick table columns, compare up to 8 isolates side by side, and download the table.</p>
+      <p>Cytotoxicity is reported as one score: <b>above 0.7 is cytotoxic</b>. When you import cytotoxicity data, a column called Avg, Average or Cytotoxicity is read as this score.</p>`)}
+    ${sec('Statistics', '<p>How many isolates of each species, genus, source, year or depositor are in the collection, with a cross-table between any two of these. Click a bar to see those isolates.</p>')}
+    ${sec('Primers Dashboard', '<p>The primer collection on shelf 4 (also reached by clicking shelf 4 in the freezer). Search by name, gene or organism; see each box with tubes in pairs; add, edit or remove primers; download the list.</p>')}
+    ${sec('Saving, history and backups', `<p>Changes are saved to the lab's private data on GitHub within a second or two, and other people's changes appear on your screen within about a minute. If two people change the same vial at the same time, the later one is kept and the app says so. GitHub keeps every saved version, so mistakes can be undone. <b>Export &amp; settings</b> downloads the whole collection as Excel, CSV or a backup file at any time.</p>`)}
+    ${sec('Good habits', '<ul><li>Set your name (top right) so the Log shows who changed what.</li><li>Record a tube in the app as soon as it goes into, or comes out of, the freezer.</li><li>Use <b>Data check</b> now and then to catch duplicates and missing tubes.</li><li>Keep your GitHub access token private, and never upload lab data to the public site repository.</li></ul>')}
+    <p class="rm-credit">Created by <b>${AUTHOR}</b> for the Kovac Lab.</p></div>`;
+}
+
+/* ----- guided tour ----- */
+const TOUR_STEPS = [
+  { go: () => go('landing'), sel: '.lcards', t: 'Welcome to the demo', x: 'This is the start page. The site has two apps: the <b>Culture Collection</b> (the −80 °C freezer) and the <b>Primers Dashboard</b>. Everything here is made-up sample data, so feel free to click around. Use <b>Next</b> to continue.' },
+  { go: () => go('tank'), sel: '#frz', t: 'The freezer', x: 'This is the lab\'s −80 °C freezer. Click it to open the door and see the four shelves. Shelf 3 holds the culture collection and shelf 4 the primers.' },
+  { go: () => go('tank'), sel: '#homeq', t: 'Search everything', x: 'Type anything here (an isolate, a species, a source, an SRR number, a note) and every matching vial is listed with its box and place. Try "Listeria".' },
+  { go: () => { go('tank'); T.door = true; renderTray(3); }, sel: '#tpanel', t: 'Shelf 3: the rack', x: 'Each rack slot holds four boxes, front to back. Click a box number to open that box.' },
+  { go: () => { go('tank'); T.mode = 'box'; T.box = '1A'; T.door = true; T.shelf = 3; renderBox(); }, sel: '#ebox', t: 'Inside a box', x: 'Each box holds 50 isolates in every other place, in PS number order. <b>Click a tube</b> to see everything recorded about it: species, source, sequencing data, the backup stock and the change history.' },
+  { go: () => go('search'), sel: '#stable', t: 'Search and spreadsheet', x: 'The whole collection as a table. Filter with the menus above, sort by clicking a column heading, choose columns, and download the results to Excel.' },
+  { go: () => go('add'), sel: '#main h2', t: 'Add isolates', x: 'Add new vials here. The next PS number and a free place in the box are suggested; A and B stocks are made together.' },
+  { go: () => go('import'), sel: '#drop', t: 'Import from Excel', x: 'Drop in a spreadsheet to add many isolates or to add data (sequencing, cytotoxicity…) to existing ones. You choose which column is the isolate name and how the other columns map.' },
+  { go: () => go('labels'), sel: '#main h2', t: 'Labels and scanning', x: 'Print tube labels for a whole box or a search result (QR code or barcode, or files for BarTender), and scan a tube to jump straight to it.' },
+  { go: () => go('planner'), sel: '#main h2', t: 'Experiment Planner', x: 'Lay isolates out on a plate and get a freezer pick list showing where each tube is.' },
+  { go: () => go('bcdash'), sel: '#bc_body .kpis', t: 'The Cereus Files', x: 'The B. cereus group dashboard (opened from the freezer page). Click any bar to filter; the charts and table update together. Cytotoxicity scores above 0.7 count as cytotoxic.' },
+  { go: () => go('stats'), sel: '#main h2', t: 'Statistics', x: 'How many isolates of each species, source, year or depositor the collection holds. Click a bar to see those isolates.' },
+  { go: () => go('primers'), sel: '#main h2', t: 'Primers Dashboard', x: 'The primer collection on shelf 4: search, see each box, and add or edit primers.' },
+  { go: () => go('export'), sel: '#main h2', t: 'Export and backups', x: 'Download the whole collection as Excel, CSV or a backup file at any time.' },
+  { go: () => go('readme'), sel: '.rm-hero', t: 'That\'s the tour', x: 'This page explains everything again in writing. When you are done, click <b>Exit demo</b> at the top to go back to the real site.' }
+];
+const TOUR = { i: -1 };
+function tourStart(i = 0) { TOUR.i = i; tourShow(); }
+function tourEnd() { TOUR.i = -1; const e = $('#tour'); if (e) e.remove(); window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); }
+function tourShow() {
+  const st = TOUR_STEPS[TOUR.i]; if (!st) return tourEnd();
+  closeModal(); try { st.go(); } catch (e) { }
+  let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true); }
+  const last = TOUR.i === TOUR_STEPS.length - 1;
+  el.innerHTML = `<div class="tour-spot"></div><div class="tour-card" role="dialog" aria-label="Guided tour"><div class="tour-n">Step ${TOUR.i + 1} of ${TOUR_STEPS.length}</div><h4>${st.t}</h4><p>${st.x}</p>
+    <div class="row" style="justify-content:space-between"><button class="btn sm" id="tourx">End tour</button><span class="row">${TOUR.i ? '<button class="btn sm" id="tourb">Back</button>' : ''}<button class="btn sm pri" id="tourn">${last ? 'Finish' : 'Next'}</button></span></div></div>`;
+  $('#tourx').onclick = tourEnd; if ($('#tourb')) $('#tourb').onclick = () => { TOUR.i--; tourShow(); }; $('#tourn').onclick = () => { if (last) return tourEnd(); TOUR.i++; tourShow(); };
+  setTimeout(() => { const t = $(st.sel); if (t) t.scrollIntoView({ block: 'center', behavior: 'instant' }); tourPlace(); }, 380);
+}
+function tourPlace() {
+  const el = $('#tour'); if (!el || TOUR.i < 0) return; const st = TOUR_STEPS[TOUR.i], t = $(st.sel), spot = $('.tour-spot', el), card = $('.tour-card', el);
+  const W = innerWidth, H = innerHeight, cw = Math.min(360, W - 32);
+  card.style.width = cw + 'px';
+  if (!t) { spot.style.display = 'none'; card.style.left = (W - cw) / 2 + 'px'; card.style.top = '30%'; return; }
+  const r = t.getBoundingClientRect(), p = 8, top = Math.max(4, r.top - p), left = Math.max(4, r.left - p), w = Math.min(W - 8, r.width + 2 * p), h = Math.min(H - 8, r.height + 2 * p);
+  Object.assign(spot.style, { display: 'block', top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
+  const ch = card.offsetHeight || 200; let ct, cl;
+  if (left + w + 16 + cw < W) { cl = left + w + 16; ct = Math.min(Math.max(12, top), H - ch - 12); }
+  else if (left - 16 - cw > 0) { cl = left - 16 - cw; ct = Math.min(Math.max(12, top), H - ch - 12); }
+  else { cl = Math.min(Math.max(12, left), W - cw - 12); ct = top + h + 14 + ch < H ? top + h + 14 : Math.max(12, top - ch - 14); }
+  card.style.left = cl + 'px'; card.style.top = ct + 'px';
+}
+Object.assign(ACTIONS, { tourstart() { tourStart(0); }, exitdemo() { exitDemo(); } });
 </script>
 </body>
 </html>
