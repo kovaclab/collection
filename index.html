@@ -266,6 +266,15 @@ body[data-app=kv]{--pri:#7b3fa0;--pri-d:#5e2c80}body[data-app=pr]{--pri:#d2691e;
 #tour{position:fixed;inset:0;z-index:9000;pointer-events:none}.tour-spot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,25,35,.5);outline:3px solid #f3c93e;transition:all .25s}
 .tour-card{position:fixed;pointer-events:auto;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 12px 34px rgba(0,0,0,.3);transition:top .25s,left .25s}.tour-card h4{margin:2px 0 6px;font-size:17px}.tour-card p{margin:0 0 12px;line-height:1.5;font-size:14.5px}.tour-n{font-size:12px;color:var(--mute);font-weight:600}
 a.btn{text-decoration:none}
+
+body.onwelcome .topbar{display:none}
+.welcome{max-width:980px;margin:30px auto 10px;text-align:center}.welcome-logo{height:96px;width:auto;margin-bottom:10px}
+.welcome h1{font-size:clamp(32px,5.2vw,58px);line-height:1.12;margin:6px 0 38px;color:#1f3a4d;letter-spacing:-.5px}
+.welcome-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.wbtn{display:flex;align-items:center;gap:22px;text-align:left;border:0;border-radius:22px;padding:34px 32px;color:#fff;cursor:pointer;font:inherit;box-shadow:0 8px 22px rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s}
+.wbtn:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,.25)}.wbtn svg{width:76px;height:76px;flex:none;color:#fff}
+.wbtn b{display:block;font-size:26px;line-height:1.2}.wbtn small{display:block;font-size:15px;opacity:.92;margin-top:6px}
+.wb-read{background:#5b6f80}.wb-enter{background:#1b80b3}.welcome-note{color:var(--mute);margin-top:22px}
 </style>
 </head>
 <body>
@@ -3947,7 +3956,7 @@ function downloadImportTemplate() {
 /* =====================================================================
    Log, fields, export & settings, router, event wiring, start-up
    ===================================================================== */
-const NAV = [['landing', 'Start'], ['readme', 'How to use'], ['tank', 'Freezer'], ['search', 'Search and spreadsheet'], ['add', 'Add isolates'], ['log', 'Log'], ['fields', 'Fields'], ['import', 'Import Excel'], ['labels', 'Labels & scan'], ['planner', 'Experiment Planner'], ['bcdash', 'The Cereus Files'], ['stats', 'Statistics'], ['primers', 'Primers (shelf 4)'], ['manuscript', 'Read manuscript'], ['export', 'Export & settings']];
+const NAV = [['landing', 'Home'], ['readme', 'Read me'], ['tank', 'Freezer'], ['search', 'Search and spreadsheet'], ['add', 'Add isolates'], ['log', 'Log'], ['fields', 'Fields'], ['import', 'Import Excel'], ['labels', 'Labels & scan'], ['planner', 'Experiment Planner'], ['bcdash', 'The Cereus Files'], ['stats', 'Statistics'], ['primers', 'Primers (shelf 4)'], ['manuscript', 'Read manuscript'], ['export', 'Export & settings']];
 const UI = { view: 'tank' };
 
 /* ---------- log ---------- */
@@ -4078,6 +4087,7 @@ function go(view, o = {}) {
   closeModal(); UI.view = view;
   if (!$('#main')) renderShell();
   $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === view));
+  document.body.classList.toggle('onwelcome', view === 'landing');
   document.body.dataset.app = view === 'bcdash' ? 'kv' : view === 'primers' ? 'pr' : 'cc';
   window.scrollTo(0, 0);
   if (view === 'landing') renderLanding();
@@ -4911,9 +4921,16 @@ const LAND = [
   ['primers', 'lc-pr', TUBE_SVG, 'Primers Dashboard', 'The primer collection database (shelf 4): boxes, sequences, search.']
 ];
 function renderLanding() {
-  const recs = S.records, iso = new Set(recs.map(r => r._base)).size;
-  const stat = { 'lc-cc': `${fmtN(iso)} isolates · ${fmtN(recs.length)} vials`, 'lc-kv': 'B. cereus group', 'lc-pr': `${fmtN(primers().length)} primers` };
-  $('#main').innerHTML = `<div class="landing">${shareCloud() && !SH.on ? `<div class="card" style="max-width:640px;margin:0 auto 22px;text-align:left"><h3 style="margin-top:0">Connect to the lab data</h3><p class="muted">This page is the app only. Connect once on this computer to load the lab's shared data and save your changes for everyone.</p><button class="btn pri" data-act="shareclick">Connect to the lab data</button></div>` : ''}<h1>Kovac Lab</h1><p class="muted">Choose an app</p><div class="lcards">${LAND.map(([v, c, svg, t, d]) => `<button class="lcard ${c}" data-nav="${v}">${svg}<h2>${t}</h2><p>${d}</p><span class="lstat">${stat[c]}</span></button>`).join('')}</div><div class="row lhelp"><button class="btn" data-nav="readme">How to use this site</button><a class="btn" href="${esc(demoURL())}" ${DEMO ? '' : 'target="_blank" rel="noopener"'}>Try the interactive demo</a></div><p class="rm-credit">Created by ${AUTHOR}</p></div>`;
+  const book = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12c8-3 16-3 24 3v38c-8-6-16-6-24-3z M56 12c-8-3-16-3-24 3v38c8-6 16-6 24-3z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
+  $('#main').innerHTML = `<div class="welcome">
+    <img class="welcome-logo" src="${LOGO_FULL}" alt="Kovac Lab - Precision Food Safety">
+    <h1>Welcome to the<br>Kovac Lab Culture Collection</h1>
+    <div class="welcome-btns">
+      <button class="wbtn wb-read" data-nav="readme">${book}<span><b>Read me</b><small>How to use the site, plus an interactive demo</small></span></button>
+      <button class="wbtn wb-enter" data-nav="tank">${FRIDGE_SVG}<span><b>Enter the Culture Collection</b><small>${S.records.length ? fmtN(new Set(S.records.map(r => r._base)).size) + ' isolates in the −80 °C freezer' : 'The −80 °C freezer, search, labels and more'}</small></span></button>
+    </div>
+    ${shareCloud() && !SH.on ? '<p class="welcome-note">First time on this computer? After entering, click <b>Connect to the lab data</b> at the top of the page.</p>' : ''}
+    <p class="rm-credit">Created by ${AUTHOR}</p></div>`;
 }
 
 /* ---------- Shared file: the app saves into its own .html file (e.g. in a synced Teams / OneDrive folder) ----------
@@ -5210,7 +5227,7 @@ function renderReadme() {
   const sec = (t, body) => `<section class="rm-sec"><h3>${t}</h3>${body}</section>`;
   $('#main').innerHTML = `<div class="readme">
     <div class="rm-hero"><h2 style="margin:0">How to use this site</h2><p class="muted" style="margin:6px 0 14px">The Kovac Lab app for the culture collection freezer, the B. cereus group dashboard and the primer collection.</p>
-      <div class="row" style="justify-content:center;flex-wrap:wrap"><a class="btn pri" href="${esc(demoURL())}" ${DEMO ? '' : 'target="_blank" rel="noopener"'}>Try the interactive demo</a>${DEMO ? '<button class="btn" data-act="tourstart">Restart the guided tour</button>' : ''}<button class="btn" data-nav="landing">Go to the start page</button></div>
+      <div class="row" style="justify-content:center;flex-wrap:wrap"><a class="btn pri" href="${esc(demoURL())}" ${DEMO ? '' : 'target="_blank" rel="noopener"'}>Try the interactive demo</a>${DEMO ? '<button class="btn" data-act="tourstart">Restart the guided tour</button>' : ''}<button class="btn" data-nav="tank">Enter the Culture Collection</button></div>
       <p class="muted" style="font-size:13px;margin:10px 0 0">The demo opens with made-up sample data and a step-by-step tour. Nothing you do in the demo is saved or changes the lab's data.</p></div>
     ${sec('Getting started', `<p>Open the site link in any browser. The first time on a computer, click <b>Connect to the lab data</b> (the pill at the top of the page) and enter the private data repository and your GitHub access token. After that the site connects by itself. Type your name when asked: it is saved in the Log with every change you make.</p>
       <p>The pill at the top shows whether your changes are saved: <span class="sharepill ok">Saved to GitHub</span> means everything is saved for everyone; orange means not connected; red means there is a problem (click it to see why).</p>`)}
@@ -5229,7 +5246,7 @@ function renderReadme() {
 
 /* ----- guided tour ----- */
 const TOUR_STEPS = [
-  { go: () => go('landing'), sel: '.lcards', t: 'Welcome to the demo', x: 'This is the start page. The site has two apps: the <b>Culture Collection</b> (the −80 °C freezer) and the <b>Primers Dashboard</b>. Everything here is made-up sample data, so feel free to click around. Use <b>Next</b> to continue.' },
+  { go: () => go('landing'), sel: '.welcome-btns', t: 'Welcome to the demo', x: 'This is the welcome page. <b>Read me</b> explains how to use the site, and <b>Enter the Culture Collection</b> opens the freezer and all the other pages. Everything in the demo is made-up sample data, so feel free to click around. Use <b>Next</b> to continue.' },
   { go: () => go('tank'), sel: '#frz', t: 'The freezer', x: 'This is the lab\'s −80 °C freezer. Click it to open the door and see the four shelves. Shelf 3 holds the culture collection and shelf 4 the primers.' },
   { go: () => go('tank'), sel: '#homeq', t: 'Search everything', x: 'Type anything here (an isolate, a species, a source, an SRR number, a note) and every matching vial is listed with its box and place. Try "Listeria".' },
   { go: () => { go('tank'); T.door = true; renderTray(3); }, sel: '#tpanel', t: 'Shelf 3: the rack', x: 'Each rack slot holds four boxes, front to back. Click a box number to open that box.' },
@@ -5241,7 +5258,7 @@ const TOUR_STEPS = [
   { go: () => go('planner'), sel: '#main h2', t: 'Experiment Planner', x: 'Lay isolates out on a plate and get a freezer pick list showing where each tube is.' },
   { go: () => go('bcdash'), sel: '#bc_body .kpis', t: 'The Cereus Files', x: 'The B. cereus group dashboard (opened from the freezer page). Click any bar to filter; the charts and table update together. Cytotoxicity scores above 0.7 count as cytotoxic.' },
   { go: () => go('stats'), sel: '#main h2', t: 'Statistics', x: 'How many isolates of each species, source, year or depositor the collection holds. Click a bar to see those isolates.' },
-  { go: () => go('primers'), sel: '#main h2', t: 'Primers Dashboard', x: 'The primer collection on shelf 4: search, see each box, and add or edit primers.' },
+  { go: () => go('primers'), sel: '#main h2', t: 'Primers Dashboard', x: 'The primer collection on shelf 4 (click shelf 4 in the freezer, or Primers in the menu): search, see each box, and add or edit primers.' },
   { go: () => go('export'), sel: '#main h2', t: 'Export and backups', x: 'Download the whole collection as Excel, CSV or a backup file at any time.' },
   { go: () => go('readme'), sel: '.rm-hero', t: 'That\'s the tour', x: 'This page explains everything again in writing. When you are done, click <b>Exit demo</b> at the top to go back to the real site.' }
 ];
