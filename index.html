@@ -5058,7 +5058,12 @@ const GitStore = {
   },
   async peek() {
     const r = await this.gh('/contents/' + SH.git.path);
-    if (r.status === 404) { const q = await this.gh(''); if (q.status === 404) throw new Error(`Repository ${SH.git.owner}/${SH.git.repo} was not found, or this token has no access to it.`); return null; }
+    if (r.status === 404) {
+      const q = await this.gh(''); if (q.status === 404) throw new Error(`Repository ${SH.git.owner}/${SH.git.repo} was not found, or this token has no access to it.`);
+      const root = await this.gh('/contents/'); // the token may see the repository but not its files
+      if (root.status === 404) throw new Error(`The token can see ${SH.git.owner}/${SH.git.repo} but not the files in it: edit the token on GitHub and set Repository permissions → Contents to "Read and write".`);
+      return null;
+    }
     if (!r.ok) throw new Error('GitHub error ' + r.status);
     return (await r.json()).sha;
   },
@@ -5164,7 +5169,7 @@ async function shareStart(fresh) { // store is chosen and reachable
 function gitDialog(msg) {
   const g = SH.git || {}, guess = (/^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname) || [])[1] || '';
   modal({ title: 'Connect to the lab data on GitHub', html: `${msg ? `<p class="bad">${esc(msg)}</p>` : ''}<p class="muted" style="margin-top:0">The data is kept in a <b>private</b> GitHub repository. You need a GitHub account that has been invited to it, and an access token (a kind of password for this app). You only do this once on this computer.</p>
-    <label class="f">Private data repository (owner/name)</label><input id="g_repo" placeholder="owner/kovac-lab-data" value="${esc(g.owner ? g.owner + '/' + g.repo : guess ? guess + '/kovac-lab-data' : '')}">
+    <label class="f">Private data repository (owner/name)</label><input id="g_repo" placeholder="kovaclab/culture_collection" value="${esc(g.owner ? g.owner + '/' + g.repo : 'kovaclab/culture_collection')}">
     <label class="f">Access token</label><input id="g_tok" type="password" placeholder="github_pat_…" value="${esc(g.token || '')}">
     <p class="muted" style="font-size:13px">To make a token: GitHub → your picture → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Choose "Only select repositories" and pick the data repository, and under Repository permissions set <b>Contents</b> to <b>Read and write</b>. Copy the token and paste it here.</p>`,
     actions: [{ label: 'Connect', cls: 'pri', keepOpen: true, fn: async m => {
