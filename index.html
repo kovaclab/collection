@@ -5291,7 +5291,7 @@ function renderReadme() {
       <p>Cytotoxicity is reported as one score: <b>above 0.7 is cytotoxic</b>. When you import cytotoxicity data, a column called Avg, Average or Cytotoxicity is read as this score.</p>`)}
     ${sec('Statistics', '<p>How many isolates of each species, genus, source, year or depositor are in the collection, with a cross-table between any two of these. Click a bar to see those isolates.</p>')}
     ${sec('Primers Dashboard', '<p>The primer collection on shelf 4 (also reached by clicking shelf 4 in the freezer). Search by name, gene or organism; see each box with tubes in pairs; add, edit or remove primers; download the list.</p>')}
-    ${sec('Chemical inventory', '<p>The <b>Chemical inventory</b> button on the welcome page lists every chemical in the lab with its quantity, unit, location, container count and CAS number (click a CAS number to look it up on PubChem). Search by name, CAS number or comment, filter by location or unit, click a row to edit or delete it, and add new chemicals. <b>Import…</b> loads a new export from the chemical inventory system (replacing the list or adding to it), and <b>Download</b> saves the list in the same columns.</p>')}
+    ${sec('Chemical inventory', '<p>The <b>Chemical inventory</b> button on the welcome page lists every chemical in the lab with its quantity, unit, location, container count and CAS number (click a CAS number to look it up on PubChem). Search by name, CAS number or comment, filter by location or unit, click a row to edit or delete it, and add new chemicals. <b>Import…</b> loads a new export from the chemical inventory system (replacing the list or adding to it), and <b>Download</b> saves the list in the same columns. The official inventory is kept in <a href="https://lionsafe.psu.edu/users/sign_in" target="_blank" rel="noopener">LionSafe</a>: the <b>Update in LionSafe</b> button opens it so you can update it there, then import the new export here.</p>')}
     ${sec('Saving, history and backups', `<p>Changes are saved to the lab's private data on GitHub within a second or two, and other people's changes appear on your screen within about a minute. If two people change the same vial at the same time, the later one is kept and the app says so. GitHub keeps every saved version, so mistakes can be undone. <b>Export &amp; settings</b> downloads the whole collection as Excel, CSV or a backup file at any time.</p>`)}
     ${sec('Good habits', '<ul><li>Set your name (top right) so the Log shows who changed what.</li><li>Record a tube in the app as soon as it goes into, or comes out of, the freezer.</li><li>Use <b>Data check</b> now and then to catch duplicates and missing tubes.</li><li>Keep your GitHub access token private, and never upload lab data to the public site repository.</li></ul>')}
     <p class="rm-credit">Created by <b>${AUTHOR}</b> for the Kovac Lab.</p></div>`;
@@ -5344,6 +5344,8 @@ function tourPlace() {
 Object.assign(ACTIONS, { tourstart() { tourStart(0); }, exitdemo() { exitDemo(); } });
 
 /* ---------- Chemical inventory (same columns as the lab's chemical inventory spreadsheet) ---------- */
+const LIONSAFE = 'https://lionsafe.psu.edu/users/sign_in';
+const lionLink = () => `<a class="btn" href="${LIONSAFE}" target="_blank" rel="noopener">Update in LionSafe ↗</a>`;
 const CH = { q: '', loc: '', unit: '', sort: ['name', 1], page: 0 };
 const CH_COLS = [['name', 'Name'], ['cas', 'CAS No.'], ['lib', 'Library Item'], ['qty', 'Quantity'], ['unit', 'Unit'], ['loc', 'Location Comment'], ['count', 'Container Count'], ['comments', 'Comments']];
 const chKp = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
@@ -5365,12 +5367,13 @@ function renderChems() {
   const L = chems(), areas = new Map(); L.forEach(c => { const a = chemArea(c.loc); areas.set(a, (areas.get(a) || 0) + 1); });
   if (!L.length) {
     $('#main').innerHTML = `<h2 style="margin-top:0">Chemical inventory</h2><div class="card" style="max-width:640px"><p>No chemicals are listed yet. Import the chemical inventory spreadsheet (columns Name, CAS No., Library Item, Quantity, Unit, Location Comment, Container Count, Comments), or add chemicals one by one.</p>
-      <div class="row"><button class="btn pri" data-act="chimport">Import spreadsheet…</button><button class="btn" data-act="chadd">Add a chemical</button></div></div>`;
+      <div class="row"><button class="btn pri" data-act="chimport">Import spreadsheet…</button><button class="btn" data-act="chadd">Add a chemical</button>${lionLink()}</div>
+      <p class="muted" style="font-size:13px;margin:12px 0 0">The official inventory is kept in <a href="${LIONSAFE}" target="_blank" rel="noopener">LionSafe</a> (Penn State). Export it from there and import it here.</p></div>`;
     return;
   }
   const containers = L.reduce((a, c) => a + (parseFloat(c.count) || 1), 0);
-  $('#main').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><h2 style="margin:0">Chemical inventory</h2><div class="muted">Every chemical in the lab with its amount, location and CAS number. Click a row to edit it.</div></div>
-      <div class="row"><button class="btn pri" data-act="chadd">Add a chemical</button><button class="btn" data-act="chxlsx">Download (.xlsx)</button><button class="btn" data-act="chimport">Import…</button></div></div>
+  $('#main').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><h2 style="margin:0">Chemical inventory</h2><div class="muted">Every chemical in the lab with its amount, location and CAS number. Click a row to edit it. The official inventory is kept in <a href="${LIONSAFE}" target="_blank" rel="noopener">LionSafe</a>: update it there, then import the new export here.</div></div>
+      <div class="row"><button class="btn pri" data-act="chadd">Add a chemical</button>${lionLink()}<button class="btn" data-act="chxlsx">Download (.xlsx)</button><button class="btn" data-act="chimport">Import…</button></div></div>
     <div class="kpis">${chKp(fmtN(L.length), 'chemicals listed')}${chKp(fmtN(containers), 'containers')}${chKp(fmtN(new Set(L.map(c => c.cas).filter(Boolean)).size), 'different CAS numbers')}${chKp(fmtN(areas.size), 'storage locations')}</div>
     <div class="row" style="margin:10px 0"><input id="ch_q" placeholder="Search name, CAS number, location, comment…" value="${esc(CH.q)}" style="flex:1;min-width:240px">
       <select id="ch_loc" style="width:auto"><option value="">All locations</option>${[...areas.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).map(([a, n]) => `<option value="${esc(a)}" ${CH.loc === a ? 'selected' : ''}>${esc(a)} (${n})</option>`).join('')}</select>
