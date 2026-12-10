@@ -277,6 +277,9 @@ body.onwelcome .topbar{display:none}
 .wb-read{background:#5b6f80}.wb-enter{background:#1b80b3}.welcome-note{color:var(--mute);margin-top:22px}
 .nfbox{border:1px dashed #9fbdd3;border-radius:10px;padding:10px 12px;background:#f3f8fc}
 .abcopy{display:block;margin-top:12px;padding:10px 12px;background:#fff7dd;border:1px solid #ecd48a;border-radius:10px;font-size:14px}
+.wb-chem{background:#2a7f86;grid-column:1/-1;justify-self:center;width:calc(50% - 12px)}@media (max-width:700px){.wb-chem{width:100%}}body[data-app=ch]{--pri:#2a7f86;--pri-d:#1f6268}
+#ch_q{padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;min-height:38px}
+.welcome-btns{grid-template-columns:repeat(2,minmax(0,1fr))}@media (max-width:700px){.welcome-btns{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -3980,7 +3983,7 @@ function downloadImportTemplate() {
 /* =====================================================================
    Log, fields, export & settings, router, event wiring, start-up
    ===================================================================== */
-const NAV = [['landing', 'Home'], ['readme', 'Read me'], ['tank', 'Freezer'], ['search', 'Search and spreadsheet'], ['add', 'Add isolates'], ['log', 'Log'], ['fields', 'Fields'], ['import', 'Import Excel'], ['labels', 'Labels & scan'], ['planner', 'Experiment Planner'], ['bcdash', 'The Cereus Files'], ['stats', 'Statistics'], ['primers', 'Primers (shelf 4)'], ['manuscript', 'Read manuscript'], ['export', 'Export & settings']];
+const NAV = [['landing', 'Home'], ['readme', 'Read me'], ['tank', 'Freezer'], ['search', 'Search and spreadsheet'], ['add', 'Add isolates'], ['log', 'Log'], ['fields', 'Fields'], ['import', 'Import Excel'], ['labels', 'Labels & scan'], ['planner', 'Experiment Planner'], ['bcdash', 'The Cereus Files'], ['stats', 'Statistics'], ['primers', 'Primers (shelf 4)'], ['chems', 'Chemical inventory'], ['manuscript', 'Read manuscript'], ['export', 'Export & settings']];
 const UI = { view: 'tank' };
 
 /* ---------- log ---------- */
@@ -4113,7 +4116,7 @@ function go(view, o = {}) {
   if (!$('#main')) renderShell();
   $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === view));
   document.body.classList.toggle('onwelcome', view === 'landing');
-  document.body.dataset.app = view === 'bcdash' ? 'kv' : view === 'primers' ? 'pr' : 'cc';
+  document.body.dataset.app = view === 'bcdash' ? 'kv' : view === 'primers' ? 'pr' : view === 'chems' ? 'ch' : 'cc';
   window.scrollTo(0, 0);
   if (view === 'landing') renderLanding();
   else if (view === 'readme') renderReadme();
@@ -4129,6 +4132,7 @@ function go(view, o = {}) {
   else if (view === 'bcdash') renderBC();
   else if (view === 'stats') renderStats();
   else if (view === 'primers') renderPrimers();
+  else if (view === 'chems') renderChems();
   else if (view === 'export') renderExport();
 }
 function refreshView() {
@@ -4970,6 +4974,7 @@ function renderLanding() {
     <div class="welcome-btns">
       <button class="wbtn wb-read" data-nav="readme">${book}<span><b>Read me</b><small>How to use the site, plus an interactive demo</small></span></button>
       <button class="wbtn wb-enter" data-nav="tank">${FRIDGE_SVG}<span><b>Enter the Culture Collection</b><small>${S.records.length ? fmtN(new Set(S.records.map(r => r._base)).size) + ' isolates in the −80 °C freezer' : 'The −80 °C freezer, search, labels and more'}</small></span></button>
+      <button class="wbtn wb-chem" data-nav="chems"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M25 6h14M28 6v18L13 52a5 5 0 0 0 4 7h30a5 5 0 0 0 4-7L36 24V6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M19 42h26" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><span><b>Chemical inventory</b><small>${chems().length ? fmtN(chems().length) + ' chemicals: amounts, locations and CAS numbers' : 'Chemicals in the lab: amounts, locations and CAS numbers'}</small></span></button>
     </div>
     ${shareCloud() && !SH.on ? '<p class="welcome-note">First time on this computer? After entering, click <b>Connect to the lab data</b> at the top of the page.</p>' : ''}
     <p class="rm-credit">Created by ${AUTHOR}</p></div>`;
@@ -5286,6 +5291,7 @@ function renderReadme() {
       <p>Cytotoxicity is reported as one score: <b>above 0.7 is cytotoxic</b>. When you import cytotoxicity data, a column called Avg, Average or Cytotoxicity is read as this score.</p>`)}
     ${sec('Statistics', '<p>How many isolates of each species, genus, source, year or depositor are in the collection, with a cross-table between any two of these. Click a bar to see those isolates.</p>')}
     ${sec('Primers Dashboard', '<p>The primer collection on shelf 4 (also reached by clicking shelf 4 in the freezer). Search by name, gene or organism; see each box with tubes in pairs; add, edit or remove primers; download the list.</p>')}
+    ${sec('Chemical inventory', '<p>The <b>Chemical inventory</b> button on the welcome page lists every chemical in the lab with its quantity, unit, location, container count and CAS number (click a CAS number to look it up on PubChem). Search by name, CAS number or comment, filter by location or unit, click a row to edit or delete it, and add new chemicals. <b>Import…</b> loads a new export from the chemical inventory system (replacing the list or adding to it), and <b>Download</b> saves the list in the same columns.</p>')}
     ${sec('Saving, history and backups', `<p>Changes are saved to the lab's private data on GitHub within a second or two, and other people's changes appear on your screen within about a minute. If two people change the same vial at the same time, the later one is kept and the app says so. GitHub keeps every saved version, so mistakes can be undone. <b>Export &amp; settings</b> downloads the whole collection as Excel, CSV or a backup file at any time.</p>`)}
     ${sec('Good habits', '<ul><li>Set your name (top right) so the Log shows who changed what.</li><li>Record a tube in the app as soon as it goes into, or comes out of, the freezer.</li><li>Use <b>Data check</b> now and then to catch duplicates and missing tubes.</li><li>Keep your GitHub access token private, and never upload lab data to the public site repository.</li></ul>')}
     <p class="rm-credit">Created by <b>${AUTHOR}</b> for the Kovac Lab.</p></div>`;
@@ -5336,6 +5342,103 @@ function tourPlace() {
   card.style.left = cl + 'px'; card.style.top = ct + 'px';
 }
 Object.assign(ACTIONS, { tourstart() { tourStart(0); }, exitdemo() { exitDemo(); } });
+
+/* ---------- Chemical inventory (same columns as the lab's chemical inventory spreadsheet) ---------- */
+const CH = { q: '', loc: '', unit: '', sort: ['name', 1], page: 0 };
+const CH_COLS = [['name', 'Name'], ['cas', 'CAS No.'], ['lib', 'Library Item'], ['qty', 'Quantity'], ['unit', 'Unit'], ['loc', 'Location Comment'], ['count', 'Container Count'], ['comments', 'Comments']];
+const chKp = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+const CH_UNITS = ['Grams', 'Milligrams', 'Kilograms', 'Milliliters', 'Microliters', 'Liters', 'Gallons', 'Pints', 'Units', 'Large Cylinders'];
+function chems() { if (!S.meta.chemicals) S.meta.chemicals = JSON.parse(JSON.stringify((S.seed && S.seed.meta && S.seed.meta.chemicals) || [])); return S.meta.chemicals; }
+const chemArea = l => { // group free-text locations: "shelf A1", "Shelf A1" and "A1" -> "Shelf A1"; "fridge" -> "Fridge"
+  let t = String(l || '').split(';')[0].trim(); if (!t) return '(no location)';
+  if (/^(shelf\s*)?[A-Z]\d+$/i.test(t)) return 'Shelf ' + t.replace(/^shelf\s*/i, '').toUpperCase();
+  if (/^freezer/i.test(t)) return 'Freezer (−20 °C)';
+  return t[0].toUpperCase() + t.slice(1);
+};
+function chemRows() {
+  const q = CH.q.toLowerCase();
+  const rows = chems().filter(c => (!CH.loc || chemArea(c.loc) === CH.loc) && (!CH.unit || c.unit === CH.unit) && (!q || [c.name, c.cas, c.lib, c.loc, c.comments].join(' ').toLowerCase().includes(q)));
+  const [k, dir] = CH.sort, num = k === 'qty' || k === 'count';
+  return rows.sort((a, b) => (num ? (parseFloat(a[k]) || 0) - (parseFloat(b[k]) || 0) : String(a[k] || '').localeCompare(String(b[k] || ''), undefined, { numeric: true, sensitivity: 'base' })) * dir);
+}
+function renderChems() {
+  const L = chems(), areas = new Map(); L.forEach(c => { const a = chemArea(c.loc); areas.set(a, (areas.get(a) || 0) + 1); });
+  if (!L.length) {
+    $('#main').innerHTML = `<h2 style="margin-top:0">Chemical inventory</h2><div class="card" style="max-width:640px"><p>No chemicals are listed yet. Import the chemical inventory spreadsheet (columns Name, CAS No., Library Item, Quantity, Unit, Location Comment, Container Count, Comments), or add chemicals one by one.</p>
+      <div class="row"><button class="btn pri" data-act="chimport">Import spreadsheet…</button><button class="btn" data-act="chadd">Add a chemical</button></div></div>`;
+    return;
+  }
+  const containers = L.reduce((a, c) => a + (parseFloat(c.count) || 1), 0);
+  $('#main').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><h2 style="margin:0">Chemical inventory</h2><div class="muted">Every chemical in the lab with its amount, location and CAS number. Click a row to edit it.</div></div>
+      <div class="row"><button class="btn pri" data-act="chadd">Add a chemical</button><button class="btn" data-act="chxlsx">Download (.xlsx)</button><button class="btn" data-act="chimport">Import…</button></div></div>
+    <div class="kpis">${chKp(fmtN(L.length), 'chemicals listed')}${chKp(fmtN(containers), 'containers')}${chKp(fmtN(new Set(L.map(c => c.cas).filter(Boolean)).size), 'different CAS numbers')}${chKp(fmtN(areas.size), 'storage locations')}</div>
+    <div class="row" style="margin:10px 0"><input id="ch_q" placeholder="Search name, CAS number, location, comment…" value="${esc(CH.q)}" style="flex:1;min-width:240px">
+      <select id="ch_loc" style="width:auto"><option value="">All locations</option>${[...areas.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).map(([a, n]) => `<option value="${esc(a)}" ${CH.loc === a ? 'selected' : ''}>${esc(a)} (${n})</option>`).join('')}</select>
+      <select id="ch_unit" style="width:auto"><option value="">All units</option>${[...new Set(L.map(c => c.unit).filter(Boolean))].sort().map(u => `<option ${CH.unit === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></div>
+    <div class="card" style="padding:0;overflow:auto" id="ch_tab"></div>`;
+  chFill();
+  $('#ch_q').oninput = e => { CH.q = e.target.value; CH.page = 0; chFill(); };
+  $('#ch_loc').onchange = e => { CH.loc = e.target.value; CH.page = 0; chFill(); }; $('#ch_unit').onchange = e => { CH.unit = e.target.value; CH.page = 0; chFill(); };
+}
+function chFill() {
+  const rows = chemRows(), [k, dir] = CH.sort, per = 200, pages = Math.max(1, Math.ceil(rows.length / per)); CH.page = Math.min(CH.page, pages - 1);
+  const show = rows.slice(CH.page * per, CH.page * per + per), dup = new Map(); chems().forEach(c => { const key = (c.cas || c.name.toLowerCase()) + '|' + chemArea(c.loc); dup.set(key, (dup.get(key) || 0) + 1); });
+  $('#ch_tab').innerHTML = `<table class="dt"><thead><tr>${CH_COLS.map(([c, h]) => `<th data-act="chsort" data-k="${c}">${esc(h)}${k === c ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>${show.map(c => `<tr class="clk" data-act="chedit" data-id="${c.id}">
+      <td><b>${esc(c.name)}</b>${c.lib && c.lib !== c.name ? `<div class="muted" style="font-size:12.5px">Library: ${esc(c.lib)}</div>` : ''}</td>
+      <td class="nw">${c.cas ? `<a href="https://pubchem.ncbi.nlm.nih.gov/#query=${encodeURIComponent(c.cas)}" target="_blank" rel="noopener" title="Look up on PubChem">${esc(c.cas)}</a>` : '<span class="muted">–</span>'}</td>
+      <td>${esc(c.lib)}</td><td class="nw">${esc(c.qty)}</td><td class="nw">${esc(c.unit)}</td><td>${esc(c.loc)}</td><td>${esc(c.count)}</td><td>${esc(c.comments)}</td></tr>`).join('') || '<tr><td colspan="8" class="muted" style="padding:14px">Nothing matches.</td></tr>'}</tbody></table>
+    <div class="row" style="padding:8px 12px;justify-content:space-between"><span class="muted" style="font-size:13px">${fmtN(rows.length)} of ${fmtN(chems().length)} chemicals</span>${pages > 1 ? `<span class="row"><button class="btn sm" data-act="chpage" data-d="-1" ${CH.page ? '' : 'disabled'}>‹ Prev</button><span class="muted">Page ${CH.page + 1} of ${pages}</span><button class="btn sm" data-act="chpage" data-d="1" ${CH.page < pages - 1 ? '' : 'disabled'}>Next ›</button></span>` : ''}</div>`;
+}
+function chForm(c) {
+  const f = (k, l, extra = '') => `<div><label class="f">${l}</label><input id="cf_${k}" value="${esc(c[k] ?? '')}" ${extra}></div>`;
+  const locs = [...new Set(chems().map(x => x.loc).filter(Boolean))].sort();
+  return `<div class="grid2">${f('name', 'Name')}${f('cas', 'CAS No.', 'placeholder="e.g. 7647-14-5"')}${f('lib', 'Library Item')}${f('qty', 'Quantity', 'type="number" step="any" min="0"')}
+    <div><label class="f">Unit</label><input id="cf_unit" list="dl_chunit" value="${esc(c.unit || '')}"><datalist id="dl_chunit">${CH_UNITS.map(u => `<option value="${u}">`).join('')}</datalist></div>
+    <div><label class="f">Location Comment</label><input id="cf_loc" list="dl_chloc" value="${esc(c.loc || '')}"><datalist id="dl_chloc">${locs.map(l => `<option value="${esc(l)}">`).join('')}</datalist></div>
+    ${f('count', 'Container Count', 'type="number" step="1" min="0"')}${f('comments', 'Comments')}</div>`;
+}
+function chOpen(c) {
+  const isNew = !c; c = c || { name: '', cas: '', lib: '', qty: '', unit: 'Grams', loc: '', count: '1', comments: '' };
+  modal({ title: isNew ? 'Add a chemical' : `Edit ${c.name}`, wide: true, html: chForm(c), actions: [
+    ...(isNew ? [] : [{ label: 'Delete', fn: () => confirmBox('Delete chemical', `<p>Remove <b>${esc(c.name)}</b> (${esc([c.qty, c.unit].filter(Boolean).join(' '))}, ${esc(c.loc || 'no location')}) from the inventory?</p>`, 'Delete', () => { S.meta.chemicals = chems().filter(x => x.id !== c.id); logAdd('chemical', `Deleted ${c.name} (${c.loc || 'no location'})`); save(); renderChems(); }) }]),
+    { label: isNew ? 'Add' : 'Save changes', cls: 'pri', fn: m => {
+      const o = {}; CH_COLS.forEach(([k]) => { o[k] = ($('#cf_' + k, m).value || '').trim(); }); if (!o.name) return toast('Give the chemical a name');
+      if (!o.lib) o.lib = o.name;
+      if (isNew) { const id = Math.max(0, ...chems().map(x => +x.id || 0)) + 1; chems().push({ id, ...o }); logAdd('chemical', `Added ${o.name} (${o.loc || 'no location'})`); }
+      else { Object.assign(c, o); logAdd('chemical', `Edited ${o.name}`); }
+      save(); renderChems(); toast('Saved');
+    } }] });
+}
+function chExport() {
+  const aoa = [CH_COLS.map(c => c[1]), ...chemRows().map(c => CH_COLS.map(([k]) => (k === 'qty' || k === 'count') && c[k] !== '' && isFinite(c[k]) ? +c[k] : c[k] || ''))];
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [45, 13, 40, 10, 12, 30, 10, 35].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Chemical Inventory Items'); XLSX.writeFile(wb, `Chemical_Inventory_${ts()}.xlsx`);
+}
+function chImport() {
+  modal({ title: 'Import a chemical inventory spreadsheet', html: `<p>Choose an Excel or CSV file with the columns <b>Name, CAS No., Library Item, Quantity, Unit, Location Comment, Container Count, Comments</b> (the export from the chemical inventory system).</p><input type="file" id="ch_file" accept=".xlsx,.xls,.csv">
+    <label class="f" style="margin-top:12px">How to import</label><select id="ch_mode"><option value="replace">Replace the whole list with this file (for a new full export)</option><option value="add">Add these rows to the list</option></select>`,
+    actions: [{ label: 'Import', cls: 'pri', keep: true, fn: async m => {
+      const f = $('#ch_file', m).files[0]; if (!f) return toast('Choose a file first');
+      try {
+        const wb = XLSX.read(await f.arrayBuffer()), aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+        const hi = aoa.findIndex(r => r.some(c => /^name$/i.test(String(c).trim()))); if (hi < 0) return toast('No "Name" column found', 5000);
+        const H = aoa[hi].map(h => String(h).trim().toLowerCase()), col = re => H.findIndex(h => re.test(h));
+        const ix = { name: col(/^name$/), cas: col(/^cas/), lib: col(/library/), qty: col(/^quantity/), unit: col(/^unit/), loc: col(/location/), count: col(/container/), comments: col(/comment/) };
+        const fix = v => String(v ?? '').replace(/Â°|Âº/g, '°').replace(/Â/g, '').trim();
+        const rows = aoa.slice(hi + 1).filter(r => fix(r[ix.name])).map(r => Object.fromEntries(Object.entries(ix).map(([k, i]) => [k, i < 0 ? '' : fix(r[i])])));
+        if (!rows.length) return toast('No chemicals found in that file', 5000);
+        const replace = $('#ch_mode', m).value === 'replace'; let id = replace ? 0 : Math.max(0, ...chems().map(x => +x.id || 0));
+        const list = rows.map(r => ({ id: ++id, ...r, lib: r.lib || r.name }));
+        S.meta.chemicals = replace ? list : chems().concat(list);
+        logAdd('chemical', `${replace ? 'Replaced the chemical inventory with' : 'Added'} ${list.length} chemicals from ${f.name}`); save(); closeModal(); renderChems(); toast(`Imported ${list.length} chemicals`);
+      } catch (e) { toast('Could not read that file: ' + e.message, 5000); }
+    } }] });
+}
+Object.assign(ACTIONS, {
+  chadd() { chOpen(); }, chedit(a, e) { if (e && e.target.closest('a[href]')) return; const c = chems().find(x => String(x.id) === a.dataset.id); if (c) chOpen(c); },
+  chsort(a) { CH.sort = [a.dataset.k, CH.sort[0] === a.dataset.k ? -CH.sort[1] : 1]; chFill(); }, chpage(a) { CH.page += +a.dataset.d; chFill(); },
+  chxlsx() { chExport(); }, chimport() { chImport(); }
+});
 </script>
 </body>
 </html>
