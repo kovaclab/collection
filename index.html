@@ -276,6 +276,7 @@ body.onwelcome .topbar{display:none}
 .wbtn b{display:block;font-size:26px;line-height:1.2}.wbtn small{display:block;font-size:15px;opacity:.92;margin-top:6px}
 .wb-read{background:#5b6f80}.wb-enter{background:#1b80b3}.welcome-note{color:var(--mute);margin-top:22px}
 .nfbox{border:1px dashed #9fbdd3;border-radius:10px;padding:10px 12px;background:#f3f8fc}
+.abcopy{display:block;margin-top:12px;padding:10px 12px;background:#fff7dd;border:1px solid #ecd48a;border-radius:10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -3417,23 +3418,32 @@ function applyForm(r, data) {
   delete r.pos_raw; delete r.pos_assumed;
   enrich(r);
 }
+const AB_KEEP = new Set(['isolate', 'box', 'row', 'col', 'pos', 'pos_raw', 'pos_assumed', 'loc_note', 'cap', 'id']); // stock-specific: never copied to the other stock
+const otherStock = r => r._copy ? (S.byBase.get(r._base) || []).filter(x => x !== r && x._copy && x._copy !== r._copy) : [];
 function editRecord(id) {
   const r = S.byId.get(id); if (!r) return;
-  const fs = allFields();
+  const fs = allFields(), sib = otherStock(r);
   const m = modal({
     title: 'Edit ' + r.isolate, wide: true,
     html: datalists() + `<div class="grid2">${fs.filter(f => f.key !== 'pos' && f.key !== 'notes' && !(f.type === 'long')).map(f => f.key === 'box' ? fieldInput(f, r) + `<div><label class="f">Position – row / column</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="f_row" min="0" value="${r.row || ''}" placeholder="row"><input type="number" id="f_col" min="0" value="${r.col || ''}" placeholder="column"></div></div>` : fieldInput(f, r)).join('')}${fs.filter(f => f.type === 'long').map(f => fieldInput(f, r)).join('')}</div>
       <div class="grid2" id="ed_new" style="margin-top:12px">${newFieldBox('ed_new')}</div>
+      ${sib.length ? `<label class="abcopy"><input type="checkbox" id="ed_ab" ${S.meta.syncAB !== false ? 'checked' : ''}> Also apply the changed details to the ${sib[0]._copy} stock (<b>${esc(sib.map(x => x.isolate).join(', '))}</b>): species, notes and other information. Its box, position and cap colour stay as they are.</label>` : ''}
       <p class="muted" style="font-size:13px">Box looks like <b>31A</b> (A = this freezer) or <b>31B</b> (backup freezer). ${r.pos_raw ? `<br>Original position text was “${esc(r.pos_raw)}”.` : ''}</p>`,
     actions: [{
       label: 'Save changes', cls: 'pri', fn: () => {
         const data = readForm(m, r);
         if (!data.isolate) return toast('Isolate name cannot be empty');
-        const before = JSON.stringify(strippedRec(r));
+        const before = JSON.stringify(strippedRec(r)), old = strippedRec(r), ab = $('#ed_ab', m);
         applyForm(r, data); touch(r);
+        let abN = 0;
+        if (ab && ab.checked) { // copy only what changed in this edit, so the other stock keeps its own differing details
+          const now = strippedRec(r), keys = new Set([...Object.keys(old), ...Object.keys(now)]);
+          const chg = [...keys].filter(k => !AB_KEEP.has(k) && k[0] !== '_' && JSON.stringify(old[k] ?? '') !== JSON.stringify(now[k] ?? ''));
+          if (chg.length) for (const x of sib) { chg.forEach(k => { if (now[k] === undefined || now[k] === '') delete x[k]; else x[k] = now[k]; }); enrich(x); derive(x); touch(x); abN++; logAdd('edit', `${x.isolate}: ${chg.length} detail(s) copied from ${r.isolate}`, x.id); }
+        }
         const clash = r._bk && r.row ? (boxCells(r._bk).get(r.row + ',' + r.col) || []).filter(x => x !== r) : [];
         logAdd('edit', `${r.isolate}: edited`, r.id);
-        toast(clash.length ? `Saved – note: ${clash[0].isolate} is also recorded at that place` : 'Saved');
+        toast((clash.length ? `Saved – note: ${clash[0].isolate} is also recorded at that place` : 'Saved') + (abN ? ` · ${sib.map(x => x.isolate).join(', ')} updated too` : ''), 4000);
         refreshView();
       }
     }]
@@ -4021,6 +4031,7 @@ function renderExport() {
         <label class="f" style="margin-top:10px">Where the B (backup) stocks are</label><input type="text" id="s_bk" value="${esc(m.backupName)}">
         <label class="f" style="margin-top:10px">When the freezer opens, go straight to</label><select id="s_auto">${[3, 1, 2, 4, 0].map(n => `<option value="${n}" ${m.autoShelf === n ? 'selected' : ''}>${n ? 'Shelf ' + n + ' (' + SHELF_NAMES[n] + ')' : 'Ask me – let me choose the shelf'}</option>`).join('')}</select>
         <label style="display:block;margin-top:10px"><input type="checkbox" id="s_anim" ${m.animate ? 'checked' : ''}> Play the door-opening animation</label>
+        <label style="display:block;margin-top:10px"><input type="checkbox" id="s_syncab" ${m.syncAB !== false ? 'checked' : ''}> When I edit an A stock, also update its B stock (and the other way round): species, notes and all other details, never the box or position</label>
         <div class="row" style="margin-top:14px"><button class="btn pri" data-act="savesettings">Save settings</button></div></div>
     </div>`;
   $('#restorefile').onchange = e => e.target.files[0] && restoreJSON(e.target.files[0]);
@@ -4204,7 +4215,7 @@ const ACTIONS = {
     });
   },
   savesettings() {
-    const m = S.meta; m.user = $('#s_user').value.trim(); m.freezerName = $('#s_fz').value.trim() || m.freezerName; m.backupName = $('#s_bk').value.trim() || m.backupName; m.autoShelf = +$('#s_auto').value; m.animate = $('#s_anim').checked;
+    const m = S.meta; m.user = $('#s_user').value.trim(); m.freezerName = $('#s_fz').value.trim() || m.freezerName; m.backupName = $('#s_bk').value.trim() || m.backupName; m.autoShelf = +$('#s_auto').value; m.animate = $('#s_anim').checked; m.syncAB = $('#s_syncab').checked;
     save(); renderShell(); go('export'); toast('Settings saved');
   },
   setname() { askName(); },
